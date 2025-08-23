@@ -1,0 +1,9 @@
+{
+  "admin": {
+    "password": "scrypt:32768:8:1$7dNYXEEkMRJiE3ey$51427ae17b99ef070dac6c80e8acc432b9538bd79e9886457fbe7edacab3abe99a1b3a872d4b4c0cbfa59894a692a863af9b51d60497ad95a09992d6ed3d067c",
+    "email": "admin@smartshield.com",
+    "role": "admin",
+    "created_at": "2025-08-23T21:10:03.248201",
+    "is_active": true
+  }
+}

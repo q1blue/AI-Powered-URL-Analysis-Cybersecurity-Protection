@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smart Shield - Advanced Phishing Detection</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #00d4ff;
+            --secondary: #0099cc;
+            --accent: #00ffe0;
+            --success: #00ff88;
+            --danger: #ff4757;
+            --warning: #ffa502;
+            --dark: #1a1a2e;
+            --darker: #16213e;
+            --glass: rgba(255, 255, 255, 0.1);
+            --glass-dark: rgba(0, 0, 0, 0.3);
+            --text-light: #ffffff;
+            --text-gray: #b0b0b0;
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)),
+                        url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080"><defs><radialGradient id="grad" cx="50%" cy="50%" r="50%"><stop offset="0%" style="stop-color:%2300d4ff;stop-opacity:0.3" /><stop offset="100%" style="stop-color:%23000000;stop-opacity:1" /></radialGradient></defs><rect width="100%" height="100%" fill="url(%23grad)"/><circle cx="300" cy="200" r="2" fill="%2300d4ff" opacity="0.6"/><circle cx="800" cy="150" r="1.5" fill="%2300ffe0" opacity="0.4"/><circle cx="1200" cy="300" r="1" fill="%2300ff88" opacity="0.5"/><circle cx="400" cy="600" r="1.5" fill="%2300d4ff" opacity="0.3"/><circle cx="1000" cy="700" r="2" fill="%2300ffe0" opacity="0.4"/><circle cx="1600" cy="500" r="1" fill="%2300ff88" opacity="0.3"/></svg>');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            color: var(--text-light);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.4;
+        }
+
+        .bg-animation::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="%2300d4ff" stroke-width="0.5" opacity="0.2"/></pattern></defs><rect width="100" height="100" fill="url(%23grid)"/></svg>');
+            animation: gridMove 20s linear infinite;
+        }
+
+        /* Phishing Image Background */
+        .phishing-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('https://pixabay.com/illustrations/phishing-fraud-cyber-security-3390518/') center/cover;
+            opacity: 0.1;
+            z-index: -2;
+            pointer-events: none;
+        }
+
+        /* Legitimate Site Popup */
+        .legitimate-popup {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .popup-content {
+            background: linear-gradient(135deg, var(--dark), var(--darker));
+            border: 2px solid var(--success);
+            border-radius: 20px;
+            padding: 2rem;
+            text-align: center;
+            max-width: 400px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            animation: slideIn 0.3s ease;
+        }
+
+        .popup-header {
+            margin-bottom: 1rem;
+        }
+
+        .popup-header i {
+            font-size: 3rem;
+            color: var(--success);
+            margin-bottom: 1rem;
+        }
+
+        .popup-header h3 {
+            color: var(--success);
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .popup-content p {
+            color: var(--text-gray);
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+        }
+
+        .popup-close {
+            background: var(--success);
+            color: white;
+            border: none;
+            padding: 0.8rem 2rem;
+            border-radius: 25px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .popup-close:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0, 255, 136, 0.3);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(-50px) scale(0.9); opacity: 0; }
+            to { transform: translateY(0) scale(1); opacity: 1; }
+        }
+
+        /* Phishing Warning Styles */
+        .phishing-warning {
+            background: linear-gradient(135deg, rgba(255, 71, 87, 0.1), rgba(255, 71, 87, 0.05));
+            border: 2px solid var(--danger);
+            border-radius: 20px;
+            padding: 3rem;
+            text-align: center;
+            margin-top: 2rem;
+            animation: slideIn 0.5s ease;
+        }
+
+        .warning-icon {
+            font-size: 4rem;
+            color: var(--danger);
+            margin-bottom: 1.5rem;
+            animation: pulse 2s infinite;
+        }
+
+        .warning-content h3 {
+            color: var(--danger);
+            font-size: 1.8rem;
+            margin-bottom: 1rem;
+            font-weight: 700;
+        }
+
+        .warning-content p {
+            color: var(--text-gray);
+            font-size: 1.1rem;
+            line-height: 1.6;
+            margin-bottom: 2rem;
+        }
+
+        .warning-actions {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 25px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(255, 71, 87, 0.4);
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background: rgba(26, 26, 46, 0.9);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .logo i {
+            font-size: 2rem;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .user-info span {
+            color: var(--text-gray);
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .nav-btn {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-light);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .nav-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .admin-btn {
+            background: linear-gradient(45deg, var(--warning), #ff6b6b);
+            border-color: var(--warning);
+        }
+
+        .admin-btn:hover {
+            background: linear-gradient(45deg, #ff6b6b, var(--warning));
+        }
+
+        .logout-btn {
+            background: linear-gradient(45deg, var(--danger), #ff6b6b);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            text-decoration: none;
+        }
+
+        .logout-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 71, 87, 0.4);
+        }
+
+        .main-container {
+            padding-top: 100px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .hero-section {
+            text-align: center;
+            margin-bottom: 3rem;
+            animation: fadeInUp 1s ease-out;
+        }
+
+        .hero-title {
+            font-size: 3.5rem;
+            font-weight: 700;
+            background: linear-gradient(45deg, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1rem;
+            text-shadow: 0 0 30px rgba(0, 212, 255, 0.5);
+        }
+
+        .hero-subtitle {
+            font-size: 1.2rem;
+            color: var(--text-gray);
+            margin-bottom: 2rem;
+        }
+
+        .main-card {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 25px;
+            padding: 3rem;
+            width: 90%;
+            max-width: 800px;
+            box-shadow: var(--shadow);
+            animation: slideInUp 1s ease-out 0.3s both;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .main-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--primary), var(--accent), var(--primary));
+            animation: shimmer 3s ease-in-out infinite;
+        }
+
+        .input-section {
+            margin-bottom: 2rem;
+        }
+
+        .input-group {
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+
+        .url-input {
+            width: 100%;
+            padding: 1.2rem 1.5rem 1.2rem 3rem;
+            font-size: 1.1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            color: var(--text-light);
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .url-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-gray);
+            font-size: 1.2rem;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 1rem 2rem;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, var(--primary), var(--secondary));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0, 212, 255, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-light);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .results-section {
+            margin-top: 2rem;
+        }
+
+        .result-card {
+            background: var(--glass-dark);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            animation: fadeInScale 0.6s ease-out;
+        }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .result-icon {
+            font-size: 2rem;
+            padding: 1rem;
+            border-radius: 50%;
+            animation: bounce 1s ease-in-out;
+        }
+
+        .result-icon.safe {
+            background: rgba(0, 255, 136, 0.2);
+            color: var(--success);
+        }
+
+        .result-icon.phishing {
+            background: rgba(255, 71, 87, 0.2);
+            color: var(--danger);
+        }
+
+        .result-text {
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        .result-text.safe {
+            color: var(--success);
+        }
+
+        .result-text.phishing {
+            color: var(--danger);
+        }
+
+        .analysis-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .analysis-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 1.5rem;
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .analysis-item:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.1);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        .analysis-header {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            margin-bottom: 1rem;
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .analysis-value {
+            font-size: 1.1rem;
+            color: var(--text-light);
+            font-weight: 500;
+        }
+
+        .analysis-label {
+            font-size: 0.9rem;
+            color: var(--text-gray);
+            margin-top: 0.5rem;
+        }
+
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .status-valid {
+            background: rgba(0, 255, 136, 0.2);
+            color: var(--success);
+            border: 1px solid rgba(0, 255, 136, 0.3);
+        }
+
+        .status-invalid {
+            background: rgba(255, 71, 87, 0.2);
+            color: var(--danger);
+            border: 1px solid rgba(255, 71, 87, 0.3);
+        }
+
+        .status-unknown {
+            background: rgba(255, 165, 2, 0.2);
+            color: var(--warning);
+            border: 1px solid rgba(255, 165, 2, 0.3);
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        @keyframes gridMove {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(10px, 10px); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInScale {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            60% { transform: translateY(-5px); }
+        }
+
+        @media (max-width: 768px) {
+            .hero-title {
+                font-size: 2.5rem;
+            }
+
+            .main-card {
+                padding: 2rem;
+                margin: 1rem;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .analysis-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .header {
+                padding: 1rem;
+            }
+
+            .logo {
+                font-size: 1.2rem;
+            }
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top: 3px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+
+<body>
+        <div class="bg-animation"></div>
+    <div class="phishing-bg"></div>
+    
+    <!-- Header -->
+    <header class="header">
+        <div class="logo">
+            <i class="fas fa-shield-alt"></i>
+            <span>Smart Shield</span>
+        </div>
+        {% if user %}
+        <div class="user-info">
+            <span><i class="fas fa-user"></i> {{ user }}</span>
+            <div class="nav-links">
+
+
+                <a href="{{ url_for('about') }}" class="nav-btn">
+                    <i class="fas fa-info-circle"></i> About
+                </a>
+                {% if role == 'admin' %}
+                <a href="{{ url_for('admin') }}" class="nav-btn admin-btn">
+                    <i class="fas fa-cog"></i> Admin
+                </a>
+                {% endif %}
+                <a href="{{ url_for('logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a>
+            </div>
+        </div>
+        {% endif %}
+    </header>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Hero Section -->
+        <div class="hero-section">
+            <h1 class="hero-title">Advanced Phishing Detection</h1>
+            <p class="hero-subtitle">Protect yourself with AI-powered URL analysis and real-time security insights</p>
+        </div>
+
+        <!-- Main Card -->
+        <div class="main-card">
+        <form method="POST" onsubmit="return submitForm();">
+                <div class="input-section">
+                    <div class="input-group">
+                        <i class="fas fa-link input-icon"></i>
+                        <input type="text" id="urlInput" name="url" class="url-input" 
+                               placeholder="Enter URL to analyze (e.g., https://example.com)" 
+                               value="{{ url_value|default('') }}" autocomplete="off" required>
+                    </div>
+                    <div class="button-group">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-search"></i>
+                            Analyze URL
+                        </button>
+                        <button type="button" class="btn btn-secondary" onclick="clearInput()">
+                            <i class="fas fa-eraser"></i>
+                            Clear
+                        </button>
+                    </div>
+            </div>
+        </form>
+
+            <!-- Loading Animation -->
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Analyzing URL...</p>
+            </div>
+
+            <!-- Results Section -->
+        {% if result %}
+            <div class="results-section">
+                <div class="result-card">
+                    <div class="result-header">
+                        <div class="result-icon {{ 'phishing' if 'Phishing' in result else 'safe' }}">
+                            <i class="fas {{ 'fa-exclamation-triangle' if 'Phishing' in result else 'fa-check-circle' }}"></i>
+                        </div>
+                        <div class="result-text {{ 'phishing' if 'Phishing' in result else 'safe' }}">
+            {{ result }}
+                        </div>
+                    </div>
+
+                    {% if detailed_info and not detailed_info.hide_details %}
+                    <div class="analysis-grid">
+                        <!-- URL Analysis -->
+                        <div class="analysis-item">
+                            <div class="analysis-header">
+                                <i class="fas fa-globe"></i>
+                                <span>Domain</span>
+                            </div>
+                            <div class="analysis-value">{{ detailed_info.domain }}</div>
+                            <div class="analysis-label">Analyzed URL</div>
+                        </div>
+
+                        <!-- SSL Certificate -->
+                        <div class="analysis-item">
+                            <div class="analysis-header">
+                                <i class="fas fa-lock"></i>
+                                <span>SSL Certificate</span>
+                            </div>
+                            <div class="analysis-value">
+                                <span class="status-indicator {{ 'status-valid' if detailed_info.ssl_valid else 'status-invalid' }}">
+                                    <i class="fas {{ 'fa-check' if detailed_info.ssl_valid else 'fa-times' }}"></i>
+                                    {{ 'Valid' if detailed_info.ssl_valid else 'Invalid' }}
+                                </span>
+                            </div>
+                            <div class="analysis-label">{{ detailed_info.ssl_issuer }}</div>
+                        </div>
+
+                        <!-- Domain Age -->
+                        <div class="analysis-item">
+                            <div class="analysis-header">
+                                <i class="fas fa-calendar-alt"></i>
+                                <span>Domain Age</span>
+                            </div>
+                            <div class="analysis-value">
+                                {% if detailed_info.domain_age %}
+                                    {{ detailed_info.domain_age }} days
+                                {% else %}
+                                    <span class="status-indicator status-unknown">Unknown</span>
+                                {% endif %}
+                            </div>
+                            <div class="analysis-label">Registration period</div>
+                        </div>
+
+                        <!-- IP Address -->
+                        <div class="analysis-item">
+                            <div class="analysis-header">
+                                <i class="fas fa-server"></i>
+                                <span>IP Address</span>
+                            </div>
+                            <div class="analysis-value">
+                                {% if detailed_info.ip_address %}
+                                    {{ detailed_info.ip_address }}
+                                {% else %}
+                                    <span class="status-indicator status-unknown">Unknown</span>
+                                {% endif %}
+                            </div>
+                            <div class="analysis-label">Server location</div>
+                        </div>
+
+                        <!-- Prediction -->
+                        <div class="analysis-item">
+                            <div class="analysis-header">
+                                <i class="fas fa-brain"></i>
+                                <span>AI Prediction</span>
+                            </div>
+                            <div class="analysis-value">
+                                <span class="status-indicator {{ 'status-valid' if detailed_info.prediction == 'Legitimate' else 'status-invalid' }}">
+                                    {{ detailed_info.prediction }}
+                                </span>
+                            </div>
+                            <div class="analysis-label">Confidence: {{ detailed_info.confidence }}</div>
+                        </div>
+
+                        <!-- Security Score -->
+                        <div class="analysis-item">
+                            <div class="analysis-header">
+                                <i class="fas fa-shield-alt"></i>
+                                <span>Security Score</span>
+                            </div>
+                                                         <div class="analysis-value">
+                                 {% set score = 0 %}
+                                 {% if detailed_info.prediction == 'Legitimate' %}
+                                     {% set score = score + 60 %}
+                                 {% endif %}
+                                 {% if detailed_info.ssl_valid %}
+                                     {% set score = score + 25 %}
+                                 {% endif %}
+                                 {% if detailed_info.domain_age and detailed_info.domain_age > 365 %}
+                                     {% set score = score + 15 %}
+                                 {% endif %}
+                                 {% if score > 100 %}
+                                     {% set score = 100 %}
+                                 {% endif %}
+                                 <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                     <span>{{ score }}/100</span>
+                                     <div style="flex: 1; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden;">
+                                         <div style="width: {{ score }}%; height: 100%; background: linear-gradient(90deg, var(--success), var(--primary)); transition: width 1s ease;"></div>
+                                     </div>
+                                 </div>
+                             </div>
+                            <div class="analysis-label">Overall security assessment</div>
+                        </div>
+                    </div>
+                    {% elif detailed_info and detailed_info.hide_details %}
+                    <div class="phishing-warning">
+                        <div class="warning-icon">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <div class="warning-content">
+                            <h3>⚠️ PHISHING WEBSITE DETECTED!</h3>
+                            <p>This website has been identified as potentially malicious. <strong>DO NOT proceed or enter any personal information.</strong></p>
+                            <div class="warning-actions">
+                                <button class="btn btn-danger" onclick="window.open('https://www.google.com/search?q=phishing+protection', '_blank')">
+                                    <i class="fas fa-shield-alt"></i> Learn About Phishing Protection
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+        </div>
+        {% endif %}
+        </div>
+    </div>
+
+    <script>
+        function clearInput() {
+            const input = document.getElementById('urlInput');
+            input.value = '';
+            input.focus();
+            
+            // Clear results
+            const resultsSection = document.querySelector('.results-section');
+            if (resultsSection) {
+                resultsSection.style.animation = 'fadeOut 0.3s ease-out';
+                setTimeout(() => {
+                    resultsSection.remove();
+                }, 300);
+            }
+        }
+
+        function submitForm() {
+            const input = document.getElementById('urlInput');
+            const loading = document.getElementById('loading');
+            const resultsSection = document.querySelector('.results-section');
+            
+            input.value = input.value.trim();
+            
+            if (input.value) {
+                // Show loading
+                loading.style.display = 'block';
+                
+                // Hide previous results
+                if (resultsSection) {
+                    resultsSection.style.display = 'none';
+                }
+                
+                // Hide loading after form submission
+                setTimeout(() => {
+                    loading.style.display = 'none';
+                }, 1000);
+            }
+            
+            return true;
+        }
+
+        // Function to show popup for legitimate sites
+        function showLegitimatePopup() {
+            const popup = document.createElement('div');
+            popup.className = 'legitimate-popup';
+            popup.innerHTML = `
+                <div class="popup-content">
+                    <div class="popup-header">
+                        <i class="fas fa-check-circle"></i>
+                        <h3>Safe to Use!</h3>
+                    </div>
+                    <p>This website has been verified as legitimate. You can safely use this site.</p>
+                    <button onclick="this.parentElement.parentElement.remove()" class="popup-close">Got it!</button>
+                </div>
+            `;
+            document.body.appendChild(popup);
+            
+            // Auto-remove after 5 seconds
+            setTimeout(() => {
+                if (popup.parentElement) {
+                    popup.remove();
+                }
+            }, 5000);
+        }
+
+        // Check if result is legitimate and show popup
+        document.addEventListener('DOMContentLoaded', function() {
+            const resultText = document.querySelector('.result-text');
+            if (resultText && resultText.textContent.includes('✅ Legitimate')) {
+                setTimeout(() => {
+                    showLegitimatePopup();
+                }, 1000);
+            }
+        });
+
+        // Add smooth scrolling and enhanced interactions
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add hover effects to analysis items
+            const analysisItems = document.querySelectorAll('.analysis-item');
+            analysisItems.forEach(item => {
+                item.addEventListener('mouseenter', function() {
+                    this.style.transform = 'translateY(-5px) scale(1.02)';
+                });
+                
+                item.addEventListener('mouseleave', function() {
+                    this.style.transform = 'translateY(0) scale(1)';
+                });
+            });
+
+            // Add click effects to buttons
+            const buttons = document.querySelectorAll('.btn');
+            buttons.forEach(button => {
+                button.addEventListener('click', function(e) {
+                    // Create ripple effect
+                    const ripple = document.createElement('span');
+                    const rect = this.getBoundingClientRect();
+                    const size = Math.max(rect.width, rect.height);
+                    const x = e.clientX - rect.left - size / 2;
+                    const y = e.clientY - rect.top - size / 2;
+                    
+                    ripple.style.width = ripple.style.height = size + 'px';
+                    ripple.style.left = x + 'px';
+                    ripple.style.top = y + 'px';
+                    ripple.classList.add('ripple');
+                    
+                    this.appendChild(ripple);
+                    
+                    setTimeout(() => {
+                        ripple.remove();
+                    }, 600);
+                });
+            });
+        });
+
+        // Add CSS for ripple effect
+        const style = document.createElement('style');
+        style.textContent = `
+            .btn {
+                position: relative;
+                overflow: hidden;
+            }
+            
+            .ripple {
+                position: absolute;
+                border-radius: 50%;
+                background: rgba(255, 255, 255, 0.3);
+                transform: scale(0);
+                animation: ripple-animation 0.6s linear;
+                pointer-events: none;
+            }
+            
+            @keyframes ripple-animation {
+                to {
+                    transform: scale(4);
+                    opacity: 0;
+                }
+            }
+            
+            @keyframes fadeOut {
+                to {
+                    opacity: 0;
+                    transform: scale(0.9);
+                }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Phishing Website Detection</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #00ffe0;
+            --background-dark: #0f0f0f;
+            --background-light: #ffffff;
+            --glass-color-dark: rgba(255, 255, 255, 0.05);
+            --glass-color-light: rgba(0, 0, 0, 0.05);
+            --text-light: #f5f5f5;
+            --text-dark: #222222;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Rubik', sans-serif;
+            background: linear-gradient(135deg, #000000, #1f1f1f);
+            background-size: 400% 400%;
+            animation: gradientMove 15s ease infinite;
+            color: var(--text-light);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .card {
+            background: var(--glass-color-dark);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 20px;
+            padding: 40px 30px;
+            width: 90%;
+            max-width: 480px;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+            animation: fadeIn 1s ease-in-out;
+        }
+
+        h1 {
+            margin-bottom: 24px;
+            font-weight: 600;
+            font-size: 24px;
+            color: var(--primary-color);
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 16px;
+            border: none;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-light);
+            outline: none;
+            transition: 0.3s;
+        }
+
+        input[type="text"]:focus {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 12px;
+            background-color: var(--primary-color);
+            color: #000;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        button:hover {
+            background-color: #00e6cc;
+        }
+
+        .result {
+            margin-top: 24px;
+            font-size: 18px;
+            font-weight: bold;
+            padding: 14px;
+            border-radius: 10px;
+            animation: slideUp 0.6s ease forwards;
+        }
+
+        .safe {
+            background-color: #d2f8d2;
+            color: #1e522e;
+        }
+
+        .phishing {
+            background-color: #ffdada;
+            color: #8f0000;
+        }
+
+        .toggle-theme {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            font-size: 14px;
+            padding: 6px 14px;
+            border-radius: 6px;
+            background: transparent;
+            border: 1px solid var(--primary-color);
+            color: var(--primary-color);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-theme:hover {
+            background: var(--primary-color);
+            color: #000;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes gradientMove {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .card {
+                padding: 30px 20px;
+            }
+
+            h1 {
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <button class="toggle-theme" onclick="toggleTheme()">Toggle Theme</button>
+    <div class="card">
+        <h1>🛡️ Phishing Website Detection</h1>
+        <form method="POST">
+            <input type="text" name="url" placeholder="Enter a URL..." required>
+            <button type="submit">Check Now</button>
+        </form>
+        {% if result %}
+        <div class="result {{ 'phishing' if 'Phishing' in result else 'safe' }}">
+            {{ result }}
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        function toggleTheme() {
+            const root = document.documentElement;
+            const currentBG = getComputedStyle(root).getPropertyValue('--background-dark').trim();
+            const isLight = document.body.classList.toggle('light');
+
+            root.style.setProperty('--bg-color', isLight ? '#f2f2f2' : '#121212');
+            root.style.setProperty('--card-color', isLight ? '#ffffff' : 'rgba(255, 255, 255, 0.05)');
+            root.style.setProperty('--text-color', isLight ? '#222222' : '#ffffff');
+        }
+    </script>
+</body>
+
+</html>
